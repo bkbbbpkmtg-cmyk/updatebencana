@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengurusan Bencana - BBP Kamunting</title>
+    <style>
+        :root {
+            --primary-color: #E31937;
+            --secondary-color: #FFD700;
+            --dark-color: #1a1a1a;
+            --card-bg: #262626;
+            --admin-gold: #ffae00;
+        }
+        
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background-color: var(--dark-color); color: white; transition: 0.3s; }
+        
+        /* Header & Navigation */
+        .header { 
+            background-color: var(--primary-color); 
+            padding: 10px 25px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 4px solid var(--secondary-color); 
+            position: sticky; top: 0; z-index: 1000; 
+        }
+
+        .admin-login-area { display: flex; align-items: center; gap: 10px; }
+        #admin-pass { padding: 8px; border-radius: 4px; border: none; background: #eee; width: 150px; }
+        .btn-login { background: var(--secondary-color); border: none; padding: 8px 15px; font-weight: bold; cursor: pointer; border-radius: 4px; }
+
+        /* Dashboard Layout */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; padding: 20px; background: #222; }
+        .stat-card { background: var(--card-bg); padding: 15px; border-radius: 12px; text-align: center; border-left: 5px solid var(--secondary-color); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .stat-value { font-size: 2.5rem; font-weight: bold; color: var(--secondary-color); display: block; }
+        .stat-label { font-size: 0.8rem; color: #aaa; text-transform: uppercase; }
+
+        .main-container { display: grid; grid-template-columns: 1fr 400px; gap: 20px; padding: 20px; }
+        
+        /* Maps Section */
+        .maps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .map-box { background: var(--card-bg); border-radius: 10px; border: 1px solid #444; overflow: hidden; }
+        .map-label { background: #333; padding: 10px; font-weight: bold; font-size: 0.85rem; color: var(--secondary-color); border-bottom: 1px solid #444; }
+        iframe { width: 100%; height: 350px; border: none; }
+
+        /* Tables & Panels */
+        .panel { background: var(--card-bg); border-radius: 10px; padding: 15px; margin-bottom: 20px; border: 1px solid #444; }
+        .panel-title { color: var(--secondary-color); font-size: 1.1rem; font-weight: bold; border-bottom: 2px solid var(--primary-color); margin-bottom: 15px; padding-bottom: 5px; }
+        .table-custom { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .table-custom th { color: var(--secondary-color); border-bottom: 2px solid #444; padding: 10px; text-align: left; }
+        .table-custom td { padding: 10px; border-bottom: 1px solid #333; }
+
+        /* Admin Controls (Hidden by Default) */
+        .admin-view { display: none; }
+        .is-admin .admin-view { display: block; }
+        .is-admin .admin-btn { display: inline-block !important; }
+        .admin-btn { display: none; }
+
+        .footer { background: var(--primary-color); text-align: center; padding: 15px; font-size: 0.85rem; border-top: 3px solid var(--secondary-color); margin-top: 20px; }
+        
+        /* Form Inputs */
+        .input-group { margin-bottom: 10px; }
+        label { font-size: 0.75rem; color: #aaa; display: block; margin-bottom: 3px; }
+        input, select { width: 100%; padding: 8px; background: #111; border: 1px solid #444; color: white; border-radius: 4px; box-sizing: border-box; }
+        .btn-submit { background: var(--secondary-color); color: black; border: none; padding: 12px; width: 100%; font-weight: bold; cursor: pointer; margin-top: 10px; border-radius: 4px; }
+
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+        .bg-aktif { background: #27ae60; }
+        .bg-tamat { background: #7f8c8d; }
+
+        @media (max-width: 1000px) {
+            .main-container { grid-template-columns: 1fr; }
+            .maps-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body id="main-body">
+
+    <header class="header">
+        <div style="display:flex; align-items:center;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/1/1b/LOGO_BOMBA.png" alt="Logo Bomba" height="55">
+            <div style="margin-left:15px">
+                <h2 style="margin:0; letter-spacing: 1px;">BBP KAMUNTING</h2>
+                <small>DASHBOARD PENGURUSAN BENCANA (PAPARAN AWAM)</small>
+            </div>
+        </div>
+        <div class="admin-login-area" id="auth-section">
+            <input type="password" id="admin-pass" placeholder="Kod Admin">
+            <button class="btn-login" onclick="checkAuth()">MASUK ADMIN</button>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <span class="stat-label">👥 Jumlah Mangsa</span>
+            <span class="stat-value" id="dash-mangsa">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">🏠 PPS Aktif</span>
+            <span class="stat-value" id="dash-pps">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">🚨 Zon Bencana</span>
+            <span class="stat-value" id="dash-kawasan">0</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">👨‍🚒 Kekuatan Anggota</span>
+            <span class="stat-value" id="dash-anggota">0</span>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div>
+            <div class="maps-grid">
+                <div class="map-box">
+                    <div class="map-label">📡 RADAR CUACA (WINDY)</div>
+                    <iframe src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=km/h&zoom=11&overlay=radar&product=radar&level=surface&lat=4.821&lon=100.727&message=true"></iframe>
+                </div>
+                <div class="map-box">
+                    <div class="map-label">📍 PETA LOKASI INSIDEN & PPS</div>
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d63553.48625531985!2d100.700142!3d4.85!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x304adb7963d3c8c7%3A0x6e788c2225642f9e!2sTaiping%2C%20Perak!5e0!3m2!1sms!2smy!4v1710000000000!5m2!1sms!2smy"></iframe>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">LOG OPERASI BENCANA (TERKINI)</div>
+                <table class="table-custom" id="incident-table">
+                    <thead>
+                        <tr>
+                            <th>Jenis</th>
+                            <th>Lokasi</th>
+                            <th>Ketua Operasi</th>
+                            <th>Logistik</th>
+                            <th>Status</th>
+                            <th class="admin-view">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <aside>
+            <div class="panel admin-view" id="form-panel">
+                <div class="panel-title">KEMASKINI DATA OPERASI</div>
+                <form id="master-form">
+                    <input type="hidden" id="f-id">
+                    <div class="input-group">
+                        <label>Jenis Kemaskini</label>
+                        <select id="update-type" onchange="toggleFields(this.value)">
+                            <option value="Bencana">Zon Bencana</option>
+                            <option value="PPS">PPS (Pusat Pemindahan)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Nama Lokasi / PPS</label>
+                        <input type="text" id="f-location" required>
+                    </div>
+
+                    <div id="bencana-fields">
+                        <div class="input-group"><label>Ketua Sektor</label><input type="text" id="f-leader"></div>
+                        <div class="input-group"><label>Bil. Anggota</label><input type="number" id="f-staff" value="0"></div>
+                        <div class="input-group"><label>Logistik (Contoh: Bot 1, Hilux 2)</label><input type="text" id="f-logistik"></div>
+                    </div>
+
+                    <div id="pps-fields" style="display:none;">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px;">
+                            <div class="input-group"><label>W.Emas (L)</label><input type="number" id="f-m-emas" value="0"></div>
+                            <div class="input-group"><label>W.Emas (P)</label><input type="number" id="f-p-emas" value="0"></div>
+                            <div class="input-group"><label>Dewasa (L)</label><input type="number" id="f-m-dewasa" value="0"></div>
+                            <div class="input-group"><label>Dewasa (P)</label><input type="number" id="f-p-dewasa" value="0"></div>
+                            <div class="input-group"><label>Kanak2 (L)</label><input type="number" id="f-m-kanak" value="0"></div>
+                            <div class="input-group"><label>Kanak2 (P)</label><input type="number" id="f-p-kanak" value="0"></div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Status</label>
+                        <select id="f-status">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tamat">Tamat</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-submit" onclick="addData()">HANTAR DATA KE SERVER</button>
+                    <button type="button" class="admin-view" onclick="resetForm()" style="background:#555; border:none; color:white; width:100%; padding:8px; margin-top:5px; cursor:pointer;">BATAL EDIT</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">PECAHAN MANGSA (PPS)</div>
+                <table class="table-custom">
+                    <tbody id="victim-table-body">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">STATUS PPS AKTIF</div>
+                <table class="table-custom" id="pps-list-table">
+                    <thead>
+                        <tr>
+                            <th>PPS</th>
+                            <th>Mangsa</th>
+                            <th class="admin-view">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
+
+    <footer class="footer">
+        DASHBOARD DIGITAL BBP KAMUNTING © 2026<br>
+        <span style="color: var(--secondary-color); font-weight: bold;">HAKCIPTA DAN DIREKA OLEH PB FIRDAUS</span>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            databaseURL: "https://dashboardbencanakmtg-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 1. Fungsi Keselamatan (Auth)
+        function checkAuth() {
+            const pass = document.getElementById('admin-pass').value;
+            // Ganti 'BOMBA123' dengan kata laluan pilihan anda
+            if(pass === "BOMBA123") {
+                document.getElementById('main-body').classList.add('is-admin');
+                document.getElementById('auth-section').innerHTML = "<span class='badge bg-aktif'>MOD ADMIN AKTIF</span>";
+                alert("Akses Admin Diterima!");
+            } else {
+                alert("Kata laluan salah!");
+            }
+        }
+
+        function toggleFields(type) {
+            document.getElementById('pps-fields').style.display = type === 'PPS' ? 'block' : 'none';
+            document.getElementById('bencana-fields').style.display = type === 'PPS' ? 'none' : 'block';
+        }
+
+        // 2. Fungsi Data
+        function addData() {
+            const type = document.getElementById('update-type').value;
+            const loc = document.getElementById('f-location').value;
+            const status = document.getElementById('f-status').value;
+            const existingId = document.getElementById('f-id').value;
+            const id = existingId ? existingId : Date.now();
+
+            if(!loc) return alert("Masukkan lokasi!");
+
+            if(type === 'PPS') {
+                db.ref('pps/' + id).set({
+                    loc, status, id: parseInt(id),
+                    mEmas: parseInt(document.getElementById('f-m-emas').value) || 0,
+                    pEmas: parseInt(document.getElementById('f-p-emas').value) || 0,
+                    mDewasa: parseInt(document.getElementById('f-m-dewasa').value) || 0,
+                    pDewasa: parseInt(document.getElementById('f-p-dewasa').value) || 0,
+                    mKanak: parseInt(document.getElementById('f-m-kanak').value) || 0,
+                    pKanak: parseInt(document.getElementById('f-p-kanak').value) || 0
+                });
+            } else {
+                db.ref('incidents/' + id).set({
+                    loc, status, id: parseInt(id), type: "BENCANA",
+                    leader: document.getElementById('f-leader').value,
+                    staff: parseInt(document.getElementById('f-staff').value) || 0,
+                    log: document.getElementById('f-logistik').value
+                });
+            }
+            resetForm();
+        }
+
+        function deleteItem(path, id) {
+            if(confirm("Padam data ini secara kekal?")) db.ref(path + '/' + id).remove();
+        }
+
+        function editPPS(id) {
+            db.ref('pps/' + id).once('value', (s) => {
+                const d = s.val();
+                document.getElementById('update-type').value = 'PPS';
+                toggleFields('PPS');
+                document.getElementById('f-id').value = d.id;
+                document.getElementById('f-location').value = d.loc;
+                document.getElementById('f-m-emas').value = d.mEmas;
+                document.getElementById('f-p-emas').value = d.pEmas;
+                document.getElementById('f-m-dewasa').value = d.mDewasa;
+                document.getElementById('f-p-dewasa').value = d.pDewasa;
+                document.getElementById('f-m-kanak').value = d.mKanak;
+                document.getElementById('f-p-kanak').value = d.pKanak;
+                window.scrollTo(0,0);
+            });
+        }
+
+        function resetForm() {
+            document.getElementById('master-form').reset();
+            document.getElementById('f-id').value = "";
+        }
+
+        // 3. Listener Realtime
+        db.ref().on('value', (snapshot) => {
+            const data = snapshot.val() || {};
+            const pps = data.pps ? Object.values(data.pps) : [];
+            const inc = data.incidents ? Object.values(data.incidents) : [];
+            
+            let stats = {emas:0, dewasa:0, kanak:0, ppsAktif:0, anggota:0};
+            
+            // Render PPS Table
+            const ppsTable = document.querySelector('#pps-list-table tbody');
+            ppsTable.innerHTML = "";
+            pps.forEach(p => {
+                const total = p.mEmas + p.pEmas + p.mDewasa + p.pDewasa + p.mKanak + p.pKanak;
+                if(p.status === 'Aktif') {
+                    stats.ppsAktif++;
+                    stats.emas += (p.mEmas + p.pEmas);
+                    stats.dewasa += (p.mDewasa + p.pDewasa);
+                    stats.kanak += (p.mKanak + p.pKanak);
+                }
+                ppsTable.innerHTML += `<tr>
+                    <td>${p.loc}</td>
+                    <td>${total}</td>
+                    <td class="admin-view">
+                        <button onclick="editPPS(${p.id})" style="background:orange; border:none; cursor:pointer;">✎</button>
+                        <button onclick="deleteItem('pps', ${p.id})" style="background:red; border:none; color:white; cursor:pointer;">X</button>
+                    </td>
+                </tr>`;
+            });
+
+            // Render Incident Table
+            const incTable = document.querySelector('#incident-table tbody');
+            incTable.innerHTML = "";
+            inc.forEach(i => {
+                if(i.status === 'Aktif') stats.anggota += i.staff;
+                incTable.innerHTML += `<tr>
+                    <td>${i.type}</td>
+                    <td>${i.loc}</td>
+                    <td>${i.leader}</td>
+                    <td>${i.log}</td>
+                    <td><span class="badge bg-${i.status.toLowerCase()}">${i.status}</span></td>
+                    <td class="admin-view">
+                        <button onclick="deleteItem('incidents', ${i.id})" style="background:red; border:none; color:white; cursor:pointer;">Padam</button>
+                    </td>
+                </tr>`;
+            });
+
+            // Update Dashboards
+            document.getElementById('dash-mangsa').innerText = stats.emas + stats.dewasa + stats.kanak;
+            document.getElementById('dash-pps').innerText = stats.ppsAktif;
+            document.getElementById('dash-kawasan').innerText = inc.filter(x => x.status === 'Aktif').length;
+            document.getElementById('dash-anggota').innerText = stats.anggota;
+
+            document.getElementById('victim-table-body').innerHTML = `
+                <tr><td>Warga Emas</td><td align="right"><strong>${stats.emas}</strong></td></tr>
+                <tr><td>Dewasa</td><td align="right"><strong>${stats.dewasa}</strong></td></tr>
+                <tr><td>Kanak-kanak / Bayi</td><td align="right"><strong>${stats.kanak}</strong></td></tr>
+            `;
+        });
+    </script>
+</body>
+</html>
